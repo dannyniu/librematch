@@ -196,7 +196,7 @@ DECL_FUNC(
 int match_atom_withq(
     const char *subject, size_t slen, ptrdiff_t offsub,
     libre_match_t *matches, size_t nmatches, int flags,
-    match_ctx_t *matchctx)
+    match_ctx_t *matchctx_rootarg)
 {
     char *stack = NULL;
     void *tmp = NULL;
@@ -206,7 +206,7 @@ int match_atom_withq(
     stack = calloc(1, sizeof(match_ctx_t));
     if( !stack ) return -1;
     sp = sizeof(match_ctx_t);
-    *(match_ctx_t *)stack = *matchctx;
+    *(match_ctx_t *)stack = *matchctx_rootarg;
 
 fsm_start:
     switch( ip )
@@ -490,7 +490,11 @@ fsm_start:
 
         if( !subctx.root )
         {
+#if stack_overflow_mode
             subctx.root = matchctx;
+#else
+            subctx.root = matchctx_rootarg;
+#endif // stack_overflow_mode
         }
 
         dumpstate("// Reached", "//\n", ret);
@@ -512,7 +516,7 @@ fsm_start:
             }
 
             if( subctx.root )
-                overall = DeRef_T(match_ctx_t, subctx.root).overall;
+                overall = subctx.root->overall;
             else overall = subctx.overall;
 
             ret = -1; // shouldn't happen.
@@ -579,7 +583,7 @@ fsm_start:
                 register size_t n;
                 tprintf("Finally Better, %td %td\n", overall, offsub);
                 overall = subctx.root ?
-                    (DeRef_T(match_ctx_t, subctx.root).overall = offsub) :
+                    (subctx.root->overall = offsub) :
                     (subctx.overall = offsub);
                 if( nmatches > 0 )
                 {
