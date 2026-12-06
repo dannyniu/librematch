@@ -465,10 +465,10 @@ fsm_start:
 
                 // local working variables.
                 ptrdiff_t record;
-                short ret, subret; // 2026-11-03: needs to be `short` to avoid bus error.
+                int ret, ret_sv, subret; // 2026-11-03: heed alignment issues and avoid bus error!
                 int AtomType; ),
 
-            ( .subctx = DeRef_T(match_ctx_t, ARG(matchctx)), .record = -1, .ret = -1, .subret = -1, ) );
+            ( .subctx = DeRef_T(match_ctx_t, ARG(matchctx)), .record = -1, .ret = -1, .ret_sv = -1, .subret = -1, ) );
 
 #define subject ARG(subject)
 #define slen ARG(slen)
@@ -481,6 +481,7 @@ fsm_start:
 #define subctx FRAME_VAR(subctx)
 #define spwnctx FRAME_VAR(spwnctx)
 #define ret FRAME_VAR(ret)
+#define ret_sv FRAME_VAR(ret_sv)
 #define subret FRAME_VAR(subret)
 #define AtomType FRAME_VAR(AtomType)
 
@@ -865,6 +866,7 @@ fsm_start:
             // MARK: Proceeding to Next Alternative.
 
         next_alternative:
+            if( ret > ret_sv ) ret_sv = ret;
             if( atomoff > 0 && subctx.atom[atomoff-1].type != 6 )
                 break; // not the beginning of an alternative.
 
@@ -900,7 +902,7 @@ fsm_start:
             matches[0].sv_so = offsub;
             matches[0].rm_so = offsub;
         }
-        RETURN(ret); // 2025-07-23: ?? supposedly ??
+        RETURN(ret_sv); // 2025-07-23: ?? supposedly ??
 
 #undef subject
 #undef slen
@@ -913,6 +915,7 @@ fsm_start:
 #undef subctx
 #undef spwnctx
 #undef ret
+#undef ret_sv
 #undef subret
 #undef AtomType
         END_FUNC(match_atom_withq);

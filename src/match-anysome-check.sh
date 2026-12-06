@@ -4,6 +4,9 @@ optimize=debug
 testfunc()
 {
     $exec 1 "(<<|>>>?|[-+*/%&^|])=|=[?]|""[+][+]|--|<<|>>>?|[<>=!]=|&&|[|][|]|[&?][?]|""[[.].][.[.](){}.&*+[.-.]~!/%<>\\^|?:;=,#]" '=='
+    $exec 5 '(ab)|(cd)' ab
+    $exec 5 '(ab)|(cd)' cd
+    $exec 7 '(ab)|(abcd)|(abc)' abcdefghi # 2026-12-06: correctness still in question.
     regex_strlit='(u8|[uUL])?"([^\"]|\\[\"])*"'
     $exec 2 $'\.?[0-9](\x27?[_0-9a-zA-Z]|[eEpP][-+]|\\.)*' 38.4e+6
     $exec 3 "$regex_strlit" 'u8"Hi\""'
