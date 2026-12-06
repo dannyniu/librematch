@@ -19,6 +19,7 @@ uninstall:
 	rm -R ${includedir}/${LibraryName}
 
 clean:
+	rm -f build/tryit
 	rm -f build/"${ProductName}.${FILE_EXT}"
 	rm -f build/"${ProductName}.pc"
 	rm -Rf build/include
