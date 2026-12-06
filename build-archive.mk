@@ -2,10 +2,13 @@
 
 .PHONY: all
 
-all: build/${ProductName}.${FILE_EXT} build/include build/${ProductName}.pc
+all: build/${ProductName}.${FILE_EXT} build/include build/${ProductName}.pc build/tryit
 
 build/${ProductName}.${FILE_EXT}: ${INPUT_OBJECTS}
 	${AR} ${ARFLAGS} $@ ${INPUT_OBJECTS}
+
+build/tryit: src/tryit.c src/librematch.h build/${ProductName}.${FILE_EXT}
+	${CC} ${CPPFLAGS} ${CFLAGS} ${LDFLAGS} -o $@ src/tryit.c build/${ProductName}.${FILE_EXT} ${LDLIBS}
 
 build/include:
 	mkdir -p build/include

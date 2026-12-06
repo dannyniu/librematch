@@ -16,6 +16,24 @@ make
 make install # optional.
 ```
 
+The build also produces `build/tryit`. To build just the driver and its library
+after configuration, run `make tryit`.
+
+```sh
+./build/tryit --help
+./build/tryit -a '(ab)' 'ab ab'
+./build/tryit --minimal 'a+' aaa
+./build/tryit --escape @ 'a@+b' 'a+b'
+```
+
+The driver defaults to extended syntax. It prints the whole match followed
+by each capture as zero-based, end-exclusive byte offsets, with `(?,?)` for
+an unmatched capture. The library's matching rules determine the results.
+With `-a`, the next search starts at the previous match's end, advancing
+one byte after an empty match. `-n` searches separate lines and reports
+offsets relative to the original string. The exit status is 0 for a match,
+1 for no match, and 2 for an error. `-q` suppresses offset output.
+
 Here's a brief interface listing, they're further described in the
 `librematch.h` header, which contain API that're POSIX-compatible.
 
