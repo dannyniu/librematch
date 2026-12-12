@@ -212,13 +212,13 @@ fsm_start:
     switch( ip )
     {
     case 0:
-    CALL( match_atom_withq, (
-              subject, slen, offsub,
-              matches, nmatches,
-              flags, (void *)(stack - stack)
-              ), final_return);
-    free(stack);
-    return final_return;
+        CALL( match_atom_withq, (
+                  subject, slen, offsub,
+                  matches, nmatches,
+                  flags, (void *)(stack - stack)
+                  ), final_return);
+        free(stack);
+        return final_return;
 #endif // !stack_overflow_mode
 
 // MARK: Subroutines for Next Choices.
@@ -399,8 +399,9 @@ fsm_start:
             if( subret == -1 ) ret = subret; // TODO: handle errors.
             else if( subret == 0 )
             {
-                if( ret > 0 );
-                // 2025-07-22: a nop is probably ok.
+                if( ret > 0 )
+                    // 2025-07-22: a nop is probably ok.
+                    ;
                 else ret = subret;
             }
 
@@ -599,7 +600,7 @@ fsm_start:
                     matches[n].rm_eo = matches[n].sv_eo;
                 }
             }
-            else if( ret == 1 )
+            else if( ret == 1 && matches[0].rm_eo < 0 )
             {
                 register size_t n;
                 for(n=1; n<nmatches; n++)
@@ -704,7 +705,11 @@ fsm_start:
                         ret = 1;
                     }
                     tprintf("- BackRef ret=%d, offsub=%td, (so,len)=(%td,%zd) -\n", ret, offsub, so, len);
-                    if( ret == 0 ) break;
+                    if( ret == 0 )
+                    {
+                        if( ret > ret_sv ) ret_sv = ret;
+                        break;
+                    }
                 }
             }
             else if( AtomType == 0 || AtomType == 6 )
@@ -859,14 +864,23 @@ fsm_start:
 
             if( subctx.q < (size_t)subctx.atom[atomoff].rep_min )
             {
-                if( subctx.q > 0 ) break;
+                if( subctx.q > 0 )
+                {
+                    if( ret > ret_sv ) ret_sv = ret;
+                    break;
+                }
                 else goto next_alternative;
             }
 
             // MARK: Proceeding to Next Alternative.
 
         next_alternative:
-            if( ret > ret_sv ) ret_sv = ret;
+            if( ret > ret_sv )
+                // 2026-12-12:
+                // Every manual `break` out of this loop (i.e. that doesn't jump here)
+                // must manually save `ret` to `ret_sv`.
+                ret_sv = ret;
+
             if( atomoff > 0 && subctx.atom[atomoff-1].type != 6 )
                 break; // not the beginning of an alternative.
 
@@ -960,28 +974,70 @@ void subexpr_save1match(
 
     while( true )
     {
-        if( subret <= 0 ) return;
+        if( subret <= 0 )
+            // discard non-matches,
+            return;
+
+        // 2026-12-11 note:
+        // prefer left-most capture over others, then ...
+
+        if( (ptrdiff_t)matches[atom->value].sv_so > (ptrdiff_t)ctx->rm_so )
+        {
+            matches[atom->value].depth = 0;
+            break;
+        }
+
+        if( matches[atom->value].sv_so == ctx->rm_so )
+        {
+            // 2026-12-12:
+            // This block handles ties when it comes to left-most match.
+            if( matches[atom->value].depth < ctx->stack_depth )
+            {
+                // 2026-12-12:
+                // Tie is broken towards matches found in the deeper of the stack.
+                matches[atom->value].depth = ctx->stack_depth;
+                matches[atom->value].sv_so = ctx->rm_so;
+                matches[atom->value].sv_eo = ctx->rm_eo;
+                matches[atom->value].q = ctx->q;
+
+                eprintf("savedmatch %d; n=%d, sv_so=%td, sv_eo=%td, q_m=%td.\n",
+                        __LINE__, atom->value,
+                        matches[atom->value].sv_so,
+                        matches[atom->value].sv_eo,
+                        matches[atom->value].q);
+                return;
+            }
+        } // */
+
+        // 2026-12-11 note:
+        // ... then, prefer last instance of repetition over others,
+
         if( (ptrdiff_t)matches[atom->value].q < (ptrdiff_t)ctx->q )
         {
             matches[atom->value].depth = 0;
             break;
         }
-        if( matches[atom->value].q == ctx->q && subret == 2 )
+
+        if( matches[atom->value].q == ctx->q )
         {
-            // 2025-09-07: Q: ??!! `<` Or `<=` ??!!
-            //
-            // 2025-09-07:
-            // Only a deeper stack level saves a match.
-            // Deeper stack levels correspond to later
-            // atoms in the sequence, as the engine is
-            // based on recursive descending of atoms
-            // from first to last.
-            if( matches[atom->value].depth < ctx->stack_depth )
+            if( subret == 2 )
             {
-                matches[atom->value].depth = ctx->stack_depth;
-                break;
+                // 2025-09-07: Q: ??!! `<` Or `<=` ??!!
+                //
+                // 2025-09-07:
+                // Only a deeper stack level saves a match.
+                // Deeper stack levels correspond to later
+                // atoms in the sequence, as the engine is
+                // based on recursive descending of atoms
+                // from first to last.
+                if( matches[atom->value].depth < ctx->stack_depth )
+                {
+                    matches[atom->value].depth = ctx->stack_depth;
+                    break;
+                }
             }
         }
+
         return;
     }
 
