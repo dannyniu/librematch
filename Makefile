@@ -8,7 +8,7 @@ all:
 
 tryit:
 	${MAKE} -f common.mk -f inc-config.mk \
-	-f target-archive-librematch.mk -f build-archive.mk build/tryit
+	-f target-pgm-tryit.mk -f build-pgm.mk ${MAKEFLAGS} all
 
 install uninstall clean:
 	${MAKE} -f common.mk -f inc-config.mk \

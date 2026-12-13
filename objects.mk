@@ -7,5 +7,8 @@ OBJ_COMMON = \
     src/regcomp-brackets.o \
     src/regcomp-interval.o
 
+OBJ_TRYIT = \
+    src/tryit.o
+
 OBJS_GROUP_ALL = \
     ${OBJ_COMMON}
